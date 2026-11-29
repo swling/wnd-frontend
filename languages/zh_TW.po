@@ -1421,3 +1421,55 @@ msgstr "再試一次"
 #: wnd-frontend.php:109
 msgid "查看"
 msgstr "查看"
+
+#: includes/module/admin/wnd-attachments.php
+#: includes/module/user/wnd-attachments.php
+msgid "图片"
+msgstr "圖片"
+
+#: includes/module/admin/wnd-attachments.php
+#: includes/module/user/wnd-attachments.php
+msgid "视频"
+msgstr "影片"
+
+#: includes/module/admin/wnd-attachments.php
+#: includes/module/user/wnd-attachments.php
+msgid "音频"
+msgstr "音訊"
+
+#: includes/module/admin/wnd-attachments.php
+#: includes/module/user/wnd-attachments.php
+msgid "文档"
+msgstr "文件"
+
+#: includes/module-vue/user/attachments.vue
+msgid "全选本页"
+msgstr "全選本頁"
+
+#: includes/module-vue/user/attachments.vue
+msgid "已选 %d 项"
+msgstr "已選 %d 項"
+
+#: includes/module-vue/user/attachments.vue
+msgid "批量删除"
+msgstr "批量刪除"
+
+#: includes/module-vue/user/attachments.vue
+msgid "暂无附件"
+msgstr "暫無附件"
+
+#: includes/module-vue/user/attachments.vue
+msgid "第 %d 页 · 本页 %d 项"
+msgstr "第 %d 頁 · 本頁 %d 項"
+
+#: includes/module-vue/user/attachments.vue
+msgid "确认删除该附件？此操作不可撤销。"
+msgstr "確認刪除該附件？此操作不可撤銷。"
+
+#: includes/module-vue/user/attachments.vue
+msgid "确认删除选中的 %d 个附件？此操作不可撤销。"
+msgstr "確認刪除選中的 %d 個附件？此操作不可撤銷。"
+
+#: includes/module-vue/user/attachments.vue
+msgid "%d 个附件删除失败，请刷新后重试。"
+msgstr "%d 個附件刪除失敗，請刷新後重試。"

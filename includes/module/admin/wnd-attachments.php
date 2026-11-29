@@ -2,27 +2,20 @@
 namespace Wnd\Module\Admin;
 
 use Exception;
-use Wnd\Module\Wnd_Module_Vue;
+use Wnd\Module\User\Wnd_Attachments as User_Attachments;
 
 /**
+ * 管理端附件面板：复用用户端模块，仅调整查询范围与权限
  * @since 0.9.86 独立附件数据表
  */
-class Wnd_Attachments extends Wnd_Module_Vue {
+class Wnd_Attachments extends User_Attachments {
 
-	protected static function parse_data(array $args): array {
-		$args = array_merge(['user_id' => 'any'], $args);
-		$tabs = [
-			[
-				'label'   => __('状态', 'wnd'),
-				'key'     => 'status',
-				'options' => [
-					__('全部', 'wnd') => 'any',
-				],
-			],
+	protected static function get_default_user_id() {
+		return 'any';
+	}
 
-		];
-
-		return ['param' => $args, 'tabs' => $tabs];
+	protected static function is_manager(): bool {
+		return true;
 	}
 
 	protected static function check($args) {

@@ -24,3 +24,6 @@ node_modules/
 *.temp
 *.swp
 *.swo
+
+# CodeBuddy 工作记录
+.workbuddy/

@@ -1405,3 +1405,55 @@ msgstr "Try again"
 #: wnd-frontend.php:109
 msgid "查看"
 msgstr "Check The File"
+
+#: includes/module/admin/wnd-attachments.php
+#: includes/module/user/wnd-attachments.php
+msgid "图片"
+msgstr "Image"
+
+#: includes/module/admin/wnd-attachments.php
+#: includes/module/user/wnd-attachments.php
+msgid "视频"
+msgstr "Video"
+
+#: includes/module/admin/wnd-attachments.php
+#: includes/module/user/wnd-attachments.php
+msgid "音频"
+msgstr "Audio"
+
+#: includes/module/admin/wnd-attachments.php
+#: includes/module/user/wnd-attachments.php
+msgid "文档"
+msgstr "Document"
+
+#: includes/module-vue/user/attachments.vue
+msgid "全选本页"
+msgstr "Select this page"
+
+#: includes/module-vue/user/attachments.vue
+msgid "已选 %d 项"
+msgstr "%d selected"
+
+#: includes/module-vue/user/attachments.vue
+msgid "批量删除"
+msgstr "Delete selected"
+
+#: includes/module-vue/user/attachments.vue
+msgid "暂无附件"
+msgstr "No attachments"
+
+#: includes/module-vue/user/attachments.vue
+msgid "第 %d 页 · 本页 %d 项"
+msgstr "Page %d · %d items"
+
+#: includes/module-vue/user/attachments.vue
+msgid "确认删除该附件？此操作不可撤销。"
+msgstr "Delete this attachment? This action cannot be undone."
+
+#: includes/module-vue/user/attachments.vue
+msgid "确认删除选中的 %d 个附件？此操作不可撤销。"
+msgstr "Delete %d selected attachments? This action cannot be undone."
+
+#: includes/module-vue/user/attachments.vue
+msgid "%d 个附件删除失败，请刷新后重试。"
+msgstr "Failed to delete %d attachments. Please refresh and try again."
