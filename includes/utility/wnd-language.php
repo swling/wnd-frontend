@@ -242,7 +242,7 @@ class Wnd_language {
 	}
 
 	public static function language_links(): string {
-		$langs       = ['zh_CN' => '简体', 'zh_TW' => '繁體', 'en' => 'EN'];
+		$langs       = ['en' => 'EN', 'zh_CN' => '简体', 'zh_TW' => '繁體'];
 		$user_locale = static::$user_locale;
 		if ('en_US' == $user_locale) {
 			$user_locale = 'en';
