@@ -185,7 +185,11 @@ class Wnd_Order extends Wnd_Transaction {
 				throw new Exception(__('余额不足', 'wnd'));
 			}
 
-			wnd_inc_user_balance($user_id, $total_amount * -1, false);
+			// 并发下数据库余额下限可能拒绝扣减，需根据结果回滚订单状态
+			if (!wnd_inc_user_balance($user_id, $total_amount * -1, false)) {
+				$this->update_transaction_status(static::$pending_status);
+				throw new Exception(__('余额不足', 'wnd'));
+			}
 		} else {
 			wnd_inc_user_expense($user_id, $total_amount);
 		}

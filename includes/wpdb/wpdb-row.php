@@ -381,7 +381,7 @@ class WPDB_Row {
 	}
 
 	// 较高并发情况下：update 存在数据不同步的问题。通过加减语法，来处理高并发数据
-	public function inc_multiple(array $where, array $data) {
+	public function inc_multiple(array $where, array $data, array $limits = []) {
 		$object_before = $this->query($where);
 		if (!$object_before) {
 			return false;
@@ -394,12 +394,16 @@ class WPDB_Row {
 		}
 		$set_sql = implode(', ', $setClauses);
 
+		// 可选下限写入 WHERE，由数据库保证检查与扣减原子化
 		$id_column = $this->primary_id_column;
-		$sql       = $this->wpdb->prepare(
-			"UPDATE $this->table SET $set_sql WHERE $this->primary_id_column = %d",
-			[$object_before->$id_column]
-		);
+		$where_sql = "`$id_column` = %d";
+		$params    = [$object_before->$id_column];
+		foreach ($limits as $column => $value) {
+			$where_sql .= " AND `$column` >= %.3f";
+			$params[] = $value;
+		}
 
+		$sql    = $this->wpdb->prepare("UPDATE $this->table SET $set_sql WHERE $where_sql", ...$params);
 		$action = $this->wpdb->query($sql);
 		if ($action) {
 			$this->cache->clean_row_cache($object_before);

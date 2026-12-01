@@ -55,7 +55,7 @@ class Wnd_User_DB extends WPDB_Row {
 		}
 	}
 
-	public static function inc_user_balance(int $user_id, float $amout) {
+	public static function inc_user_balance(int $user_id, float $amout, bool $external = false) {
 		$instance = static::get_instance();
 
 		// 充值
@@ -63,8 +63,14 @@ class Wnd_User_DB extends WPDB_Row {
 			return $instance->inc(['user_id' => $user_id], 'balance', $amout);
 		}
 
-		// 消费
-		return $instance->inc_multiple(['user_id' => $user_id], ['balance' => $amout, 'expense' => $amout * -1]);
+		$data = ['balance' => $amout, 'expense' => $amout * -1];
+
+		// 站外扣减为退款追回：允许如实记为负余额。站内消费：由数据库保证余额下限
+		if ($external) {
+			return $instance->inc_multiple(['user_id' => $user_id], $data);
+		}
+
+		return $instance->inc_multiple(['user_id' => $user_id], $data, ['balance' => $amout * -1]);
 	}
 
 	public static function inc_user_expense(int $user_id, float $amout) {

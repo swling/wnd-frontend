@@ -45,7 +45,8 @@ abstract class Wnd_Finance {
 			return false;
 		}
 
-		$action = Wnd_User_DB::inc_user_balance($user_id, $amount);
+		// 站外扣减即退款追回，允许负余额；站内消费由数据库保证下限
+		$action = Wnd_User_DB::inc_user_balance($user_id, $amount, $external);
 		if (!$action) {
 			return $action;
 		}
