@@ -13,4 +13,7 @@ wp_cache_set($open_id, $user_id, $cache_group);
 
 // 将文章流量统计：views字段缓存在对象缓存中，降低数据库读写（满10次，写入一次数据库）
 wp_cache_set($object_id, $meta_value, 'wnd_views');
+
+// 用户内容数量统计（缓存键含 posts 组 last_changed，文章变更后自动失效）
+wp_cache_set($user_id . wp_cache_get_last_changed('posts'), $counts, 'wnd_user_post_counts', 3600);
 ```

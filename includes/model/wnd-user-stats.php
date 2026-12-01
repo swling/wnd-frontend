@@ -9,6 +9,8 @@ namespace Wnd\Model;
  */
 class Wnd_User_Stats {
 
+	private static string $post_counts_cache_group = 'wnd_user_post_counts';
+
 	/**
 	 * 概览中展示的 post type：公开类型 + 插件作为内容使用的 revision
 	 */
@@ -39,6 +41,14 @@ class Wnd_User_Stats {
 	 * 当前用户各类型内容按状态数量
 	 */
 	public static function get_post_counts(int $user_id): array {
+		// 文章变更后 clean_post_cache() 会更新 posts 组 last_changed，缓存键随之失效
+		$cache_key   = $user_id . wp_cache_get_last_changed('posts');
+		$cache_group = static::$post_counts_cache_group;
+		$cached      = wp_cache_get($cache_key, $cache_group);
+		if (false !== $cached) {
+			return $cached;
+		}
+
 		global $wpdb;
 
 		$post_types = static::get_post_types();
@@ -73,6 +83,8 @@ class Wnd_User_Stats {
 
 			$counts[$row['post_type']][$row['post_status']] = (int) $row['total'];
 		}
+
+		wp_cache_set($cache_key, $counts, $cache_group, 3600);
 
 		return $counts;
 	}
