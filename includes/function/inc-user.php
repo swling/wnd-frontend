@@ -226,13 +226,18 @@ function wnd_mail($to, $subject, $message) {
 }
 
 /**
- * 获取最近的10封未读邮件
+ * 获取当前用户未读邮件数（单次请求内复用，避免重复查询）
  * @since 2019.04.11
  *
  * @return 	int 	用户未读邮件
  */
-function wnd_get_mail_count() {
-	return Wnd_Mail::get_mail_count();
+function wnd_get_mail_count(): int {
+	static $count = null;
+	if (null === $count) {
+		$count = is_user_logged_in() ? Wnd_Mail::get_mail_count() : 0;
+	}
+
+	return $count;
 }
 
 /**
