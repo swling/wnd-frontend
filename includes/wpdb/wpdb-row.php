@@ -328,6 +328,53 @@ class WPDB_Row {
 		return (false === $update) ? 0 : $ID;
 	}
 
+	/**
+	 * 条件更新（Compare And Set）：仅当 where 条件全部匹配时才执行更新
+	 *（把“检查状态”和“改状态”合并成数据库里的一条原子操作，用受影响行数作为唯一判据）
+	 *
+	 * 与 update() 的区别：
+	 * - 直接执行带完整 where 条件的 UPDATE，不做前置 query、不回写整行，因而不会读取到可能过期的对象缓存
+	 * - where 中的状态条件参与 SQL，返回受影响行数；0 表示条件未命中（并发下已被其他请求抢先处理）
+	 * - 用于支付回调等需要并发幂等的场景
+	 *
+	 * @since 0.9.96.13
+	 *
+	 * @param array $data  待更新字段
+	 * @param array $where 更新条件，必须包含主键；可附加状态字段实现 CAS
+	 * @return int 受影响行数：1 表示更新成功，0 表示条件未命中或更新失败
+	 */
+	public function update_conditional(array $data, array $where): int {
+		$id_column = $this->primary_id_column;
+		if (empty($where[$id_column])) {
+			throw new Exception('Conditional update requires primary key in where');
+		}
+
+		$data = apply_filters("update_{$this->object_name}_data", $data);
+		do_action("before_update_{$this->object_name}", $data);
+
+		// 更新前整行数据：用于清理旧状态对应的缓存键，并作为 hook 参数
+		$object_before = $this->query([$id_column => $where[$id_column]]);
+
+		// 核心：带完整 where 条件的原子 UPDATE，返回受影响行数
+		$affected = $this->wpdb->update($this->table, $data, $where);
+
+		if ($affected) {
+			// 缓存键包含 status 等字段，新旧状态对应的缓存键都需要清理
+			if ($object_before) {
+				$this->cache->clean_row_cache($object_before);
+			}
+
+			$object_after = $this->query([$id_column => $where[$id_column]]);
+			if ($object_after) {
+				$this->cache->clean_row_cache($object_after);
+			}
+
+			do_action("after_{$this->object_name}_updated", $where[$id_column], $object_after, $object_before);
+		}
+
+		return $affected ?: 0;
+	}
+
 	// 较高并发情况下：update 存在数据不同步的问题。通过加减语法，来处理高并发数据
 	public function inc(array $where, string $column, float $num) {
 		return $this->inc_multiple($where, [$column => $num]);

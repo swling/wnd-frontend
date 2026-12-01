@@ -357,7 +357,26 @@ abstract class Wnd_Transaction {
 			throw new Exception(__('订单状态无效', 'wnd') . $status);
 		}
 
-		$this->update_transaction_status($this->get_paid_status());
+		/**
+		 * 条件更新（CAS）：仅当订单仍为 pending 时才推进状态并入账
+		 * - where 携带 status = pending，由数据库保证原子性
+		 * - 并发回调中只有一个请求能命中，其余受影响行数为 0，直接返回不再重复入账
+		 * @since 0.9.96.13
+		 */
+		$updated = $this->db_handler->update_conditional(
+			[
+				'status'  => $this->get_paid_status(),
+				'subject' => $this->subject ?: $this->get_subject(),
+			],
+			[
+				'ID'     => $this->get_transaction_id(),
+				'status' => static::$pending_status,
+			]
+		);
+		if (!$updated) {
+			return;
+		}
+
 		$this->complete();
 	}
 
