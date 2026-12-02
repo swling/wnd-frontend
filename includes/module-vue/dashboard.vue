@@ -5,7 +5,7 @@
 	}
 
 	.side {
-		width: 200px;
+		min-width: 200px;
 		background: #FFF;
 		overflow-y: auto;
 		transition: transform 0.3s ease;

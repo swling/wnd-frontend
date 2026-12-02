@@ -219,7 +219,7 @@ function wnd_is_name_duplicated($display_name, $exclude_id = 0) {
  * @param  	int    	$to      		收件人ID
  * @param  	string 	$subject 	邮件主题
  * @param  	string 	$message 	邮件内容
- * @return 	bool   	true on success
+ * @return 	int   	站内信 ID，0 表示未发送
  */
 function wnd_mail($to, $subject, $message) {
 	return Wnd_Mail::mail($to, $subject, $message);
