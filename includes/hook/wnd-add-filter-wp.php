@@ -245,73 +245,67 @@ class Wnd_Add_Filter_WP {
 	}
 
 	/**
-	 * posts 独立分析表连接
-	 * @since 0.9.74
-	 *
+	 * 当前查询是否按分析表字段排序
 	 */
-	public static function join_posts_analyses_table(string $join, WP_Query $query) {
-		global $wpdb;
-		$orderby_var = ['today_views', 'week_views', 'month_views', 'total_views', 'favorites_count', 'rating_score'];
-		if (in_array($query->get('orderby'), $orderby_var) || $query->get('views_range')) {
-			$join .= " LEFT JOIN {$wpdb->wnd_analyses} pa ON {$wpdb->posts}.ID = pa.post_id";
-		}
+	private static function get_analysis_orderby(WP_Query $query): string {
+		$orderby = $query->get('orderby');
+		$allowed = ['today_views', 'week_views', 'month_views', 'total_views', 'favorites_count', 'rating_score'];
 
-		return $join;
+		return is_string($orderby) && in_array($orderby, $allowed, true) ? $orderby : '';
 	}
 
-	public static function order_by_posts_analyses(string $orderby, WP_Query $query) {
-		$orderby_var = $query->get('orderby');
-		if (!$orderby_var) {
+	/**
+	 * 仅接受 ASC/DESC，避免原始请求参数进入 SQL
+	 */
+	private static function get_analysis_order(WP_Query $query): string {
+		$order = $query->get('order');
+
+		return is_string($order) && 'asc' === strtolower($order) ? 'ASC' : 'DESC';
+	}
+
+	/**
+	 * posts 独立分析表连接
+	 * - 使用 INNER JOIN，使优化器可从分析表按统计字段索引顺序驱动查询，避免全量 filesort
+	 * @since 0.9.74
+	 */
+	public static function join_posts_analyses_table(string $join, WP_Query $query): string {
+		global $wpdb;
+		if (!static::get_analysis_orderby($query) && !$query->get('views_range')) {
+			return $join;
+		}
+
+		return $join . " INNER JOIN {$wpdb->wnd_analyses} pa ON {$wpdb->posts}.ID = pa.post_id";
+	}
+
+	public static function order_by_posts_analyses(string $orderby, WP_Query $query): string {
+		$metric = static::get_analysis_orderby($query);
+		if (!$metric) {
 			return $orderby;
 		}
 
-		$current_date   = wnd_date('Y-m-d');
-		$start_of_week  = wnd_date('Y-m-d', strtotime('monday this week'));
-		$start_of_month = wnd_date('Y-m-01');
-
-		if ($orderby_var == 'favorites_count') {
-			$orderby = 'pa.favorites_count ' . $query->get('order');
-		} elseif ($orderby_var == 'rating_score') {
-			$orderby = 'pa.rating_score ' . $query->get('order');
-		} elseif ($orderby_var == 'today_views') {
-			$orderby = "CASE
-                        WHEN pa.last_viewed_date = '{$current_date}' THEN pa.today_views
-                        ELSE 0
-                    END " . $query->get('order');
-		} elseif ($orderby_var == 'week_views') {
-			$orderby = "CASE
-                        WHEN pa.last_viewed_date >= '{$start_of_week}' THEN pa.week_views
-                        ELSE 0
-                    END " . $query->get('order');
-		} elseif ($orderby_var == 'month_views') {
-			$orderby = "CASE
-                        WHEN pa.last_viewed_date >= '{$start_of_month}' THEN pa.month_views
-                        ELSE 0
-                    END " . $query->get('order');
-		} elseif ($orderby_var == 'total_views') {
-			$orderby = 'pa.total_views ' . $query->get('order');
-		}
-
-		return $orderby;
+		return 'pa.' . $metric . ' ' . static::get_analysis_order($query);
 	}
 
 	/**
 	 * 根据传入的 views_range 参数，修改查询条件，筛选出符合浏览量范围的文章
+	 * - 日/周/月统计以 WHERE 限定统计周期，替代 ORDER BY 中的 CASE 表达式，以便复用统计字段索引
 	 * @since 0.9.97
-	 *
 	 */
-	public static function posts_where(string $where, \WP_Query $query): string {
+	public static function posts_where(string $where, WP_Query $query): string {
 		global $wpdb;
-		$views_range = $query->get('views_range');
+		$metric = static::get_analysis_orderby($query);
 
-		if (!$views_range) {
-			return $where;
+		if ('today_views' === $metric) {
+			$where .= $wpdb->prepare(' AND pa.last_viewed_date = %s', wnd_date('Y-m-d'));
+		} elseif ('week_views' === $metric) {
+			$where .= $wpdb->prepare(' AND pa.last_viewed_date >= %s', wnd_date('Y-m-d', strtotime('monday this week')));
+		} elseif ('month_views' === $metric) {
+			$where .= $wpdb->prepare(' AND pa.last_viewed_date >= %s', wnd_date('Y-m-01'));
 		}
 
-		if (is_array($views_range) && isset($views_range['min']) && isset($views_range['max'])) {
-			$min = (int) $views_range['min'];
-			$max = (int) $views_range['max'];
-			$where .= $wpdb->prepare(' AND pa.total_views BETWEEN %d AND %d', $min, $max);
+		$views_range = $query->get('views_range');
+		if (is_array($views_range) && isset($views_range['min'], $views_range['max'])) {
+			$where .= $wpdb->prepare(' AND pa.total_views BETWEEN %d AND %d', (int) $views_range['min'], (int) $views_range['max']);
 		}
 
 		return $where;
