@@ -398,6 +398,16 @@ function wnd_date(string $format, $time = 0): string {
 }
 
 /**
+ * 获取站点本地时区的本周一日期（Y-m-d）
+ * - 不使用 strtotime('monday this week')：该函数在周日返回上周一，且基于 PHP 默认时区而非站点时区
+ * @since 0.9.97
+ */
+function wnd_week_start_date(): string {
+	$days_since_monday = ((int) wnd_getdate()['wday'] + 6) % 7;
+	return wnd_date('Y-m-d', time() - $days_since_monday * DAY_IN_SECONDS);
+}
+
+/**
  * @since 0.9.59.2
  * 获取本地日期时间
  * - WP 默认设置为 UTC 时间，并通过后台配置时区来实现偏移

@@ -161,7 +161,7 @@ class Wnd_Analysis_DB extends WPDB_Row {
 	private function update_first_daily_views(int $post_id, array $views_data): bool {
 		// 获取当前日期
 		$current_date   = wnd_date('Y-m-d');
-		$start_of_week  = wnd_date('Y-m-d', strtotime('monday this week'));
+		$start_of_week  = wnd_week_start_date();
 		$start_of_month = wnd_date('Y-m-01');
 
 		// 根据日期判断是否重置

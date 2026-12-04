@@ -298,7 +298,7 @@ class Wnd_Add_Filter_WP {
 		if ('today_views' === $metric) {
 			$where .= $wpdb->prepare(' AND pa.last_viewed_date = %s', wnd_date('Y-m-d'));
 		} elseif ('week_views' === $metric) {
-			$where .= $wpdb->prepare(' AND pa.last_viewed_date >= %s', wnd_date('Y-m-d', strtotime('monday this week')));
+			$where .= $wpdb->prepare(' AND pa.last_viewed_date >= %s', wnd_week_start_date());
 		} elseif ('month_views' === $metric) {
 			$where .= $wpdb->prepare(' AND pa.last_viewed_date >= %s', wnd_date('Y-m-01'));
 		}
