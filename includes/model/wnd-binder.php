@@ -3,6 +3,7 @@ namespace Wnd\Model;
 
 use Exception;
 use Wnd\Model\Wnd_Auth_Code;
+use Wnd\Utility\Wnd_Identity;
 
 /**
  * 用户绑定
@@ -27,11 +28,14 @@ abstract class Wnd_Binder {
 		$this->is_change = $this->is_change();
 	}
 
-	public static function get_instance($device) {
-		if (is_email($device)) {
-			return new Wnd_Binder_Email($device);
-		} elseif (wnd_is_mobile($device)) {
-			return new Wnd_Binder_Phone($device);
+	public static function get_instance(string|Wnd_Identity $device) {
+		// 类型推断统一委托 Wnd_Identity，本类不再各自 is_email/wnd_is_mobile
+		$identity = $device instanceof Wnd_Identity ? $device : Wnd_Identity::from_device($device);
+
+		if ($identity->is_email()) {
+			return new Wnd_Binder_Email($identity->value);
+		} elseif ($identity->is_phone()) {
+			return new Wnd_Binder_Phone($identity->value);
 		} else {
 			throw new Exception(__('格式不正确', 'wnd'));
 		}

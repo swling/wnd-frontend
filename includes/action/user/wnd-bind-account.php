@@ -3,6 +3,7 @@ namespace Wnd\Action\User;
 
 use Wnd\Action\Wnd_Action_User;
 use Wnd\Model\Wnd_Binder;
+use Wnd\Utility\Wnd_Identity;
 
 /**
  * 已登录用户绑定邮箱或手机
@@ -23,7 +24,8 @@ class Wnd_Bind_Account extends Wnd_Action_User {
 	}
 
 	protected function parse_data() {
-		$this->email_or_phone = $this->data['_user_user_email'] ?? ($this->data['phone'] ?? '');
+		// 绑定语义：以请求提交的新设备为身份（证明拥有权），字段优先级统一走 Wnd_Identity
+		$this->email_or_phone = (string) Wnd_Identity::from_request($this->data);
 		$this->auth_code      = $this->data['auth_code'] ?? '';
 		$this->password       = $this->data['_user_user_pass'] ?? '';
 	}

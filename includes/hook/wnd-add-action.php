@@ -5,6 +5,7 @@ use Wnd\Model\Wnd_Auth_Code;
 use Wnd\Model\Wnd_Order_Props;
 use Wnd\Utility\Wnd_Affiliate;
 use Wnd\Utility\Wnd_Defender_User;
+use Wnd\Utility\Wnd_Identity;
 use Wnd\Utility\Wnd_Singleton_Trait;
 use Wnd\View\Wnd_Form_Option;
 use Wnd\WPDB\Wnd_User_DB;
@@ -46,14 +47,11 @@ class Wnd_Add_Action {
 		Wnd_Affiliate::reg_success($user_id);
 
 		// 注册类，将注册用户id写入对应数据表
-		$email_or_phone = $data['phone'] ?? $data['_user_user_email'] ?? '';
-		if (!$email_or_phone) {
-			return;
+		// 绑定本次注册提交、且已在 filter_can_reg 校验过的身份（邮箱和/或手机）；
+		// 身份解析复用 Wnd_Identity::all_from_request，与验码口径完全一致，不再各自读字段
+		foreach (Wnd_Identity::all_from_request($data) as $identity) {
+			Wnd_Auth_Code::get_instance($identity)->bind_user($user_id);
 		}
-
-		// 绑定邮箱或手机
-		$auth = Wnd_Auth_Code::get_instance($email_or_phone);
-		$auth->bind_user($user_id);
 	}
 
 	/**

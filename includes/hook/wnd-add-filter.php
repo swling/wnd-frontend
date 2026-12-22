@@ -5,6 +5,7 @@ use Exception;
 use Wnd\Permission\Wnd_FPC;
 use Wnd\Permission\Wnd_PPC;
 use Wnd\Utility\Wnd_Defender_User;
+use Wnd\Utility\Wnd_Identity;
 use Wnd\Utility\Wnd_Singleton_Trait;
 use Wnd\Utility\Wnd_Validator;
 use WP_User;
@@ -47,8 +48,10 @@ class Wnd_Add_Filter {
 		}
 
 		// 验证:手机或邮箱 验证码
+		// 「出现谁就校验谁」+ 通道须被站点配置允许；不按字段优先级猜，
+		// 避免同时提交 phone 与 _user_user_email 时“用自己手机码绑定受害者邮箱建号”。
 		try {
-			Wnd_Validator::validate_auth_code('register', $data);
+			Wnd_Validator::validate_register_auth_codes(Wnd_Identity::all_from_request($data), (string) ($data['auth_code'] ?? ''));
 			return $can_array;
 		} catch (Exception $e) {
 			return ['status' => 0, 'msg' => $e->getMessage()];

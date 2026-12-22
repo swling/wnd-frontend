@@ -2,6 +2,7 @@
 namespace Wnd\Model;
 
 use Exception;
+use Wnd\Utility\Wnd_Identity;
 use Wnd\WPDB\Wnd_Auth_DB;
 
 /**
@@ -51,15 +52,18 @@ abstract class Wnd_Auth_Code {
 	}
 
 	/**
-	 * 设置：邮件、手机号码、WP_User object
+	 * 设置：邮件、手机号码、Wnd_Identity 身份对象
+	 * 类型推断收口至 Wnd_Identity::from_device，本方法不再各自 is_email/wnd_is_mobile。
 	 */
-	public static function get_instance(string $identifier): Wnd_Auth_Code {
-		if (is_email($identifier)) {
-			return new Wnd_Auth_Code_Email($identifier);
+	public static function get_instance(string|Wnd_Identity $identifier): Wnd_Auth_Code {
+		$identity = $identifier instanceof Wnd_Identity ? $identifier : Wnd_Identity::from_device($identifier);
+
+		if ($identity->is_email()) {
+			return new Wnd_Auth_Code_Email($identity->value);
 		}
 
-		if (wnd_is_mobile($identifier)) {
-			return new Wnd_Auth_Code_Phone($identifier);
+		if ($identity->is_phone()) {
+			return new Wnd_Auth_Code_Phone($identity->value);
 		}
 
 		throw new Exception(__('格式不正确', 'wnd'));
@@ -149,12 +153,12 @@ abstract class Wnd_Auth_Code {
 			return;
 		}
 
-		$user_identifier = ('email' == $this->identity_type) ? $this->user->user_email : wnd_get_user_phone($this->user->ID);
-		if (!$user_identifier) {
+		$user_identifier = Wnd_Identity::from_user_binding($this->user, (string) $this->identity_type);
+		if (!$user_identifier->has_device()) {
 			throw new Exception(__('当前账户未绑定', 'wnd') . $this->identity_name);
 		}
 
-		if ($this->identifier != $user_identifier) {
+		if ($this->identifier != $user_identifier->value) {
 			throw new Exception($this->identity_name . __('与当前账户不匹配', 'wnd'));
 		}
 	}
