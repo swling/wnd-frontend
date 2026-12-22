@@ -18,6 +18,9 @@ class Wnd_Reg extends Wnd_Action {
 	public int $period      = 5;
 	public int $max_actions = 1;
 
+	// 匿名高危动作：恢复请求字段签名校验，锁定表单字段结构，阻止注入未授权字段（如 _user_role/_wpusermeta_*）
+	protected bool $verify_sign = true;
+
 	private array $user_data;
 	private array $user_meta_data;
 	private array $wp_user_meta_data;

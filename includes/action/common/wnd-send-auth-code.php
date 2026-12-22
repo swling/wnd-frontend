@@ -11,6 +11,12 @@ use Wnd\Model\Wnd_Auth_Code;
  */
 class Wnd_Send_Auth_Code extends Wnd_Action {
 
+	// 匿名发码入口：恢复请求字段签名校验，锁定字段结构，
+	// 阻止绕过表单任意篡改 type / device / device_type（跨场景发码、设备错位）。
+	// 表单按钮侧已对该请求生成 _wnd_sign（Wnd_Form_WP::add_verification_field，
+	// 覆盖 action/type/template/device_type/device/interval），故字段集天然一致。
+	protected bool $verify_sign = true;
+
 	private string $device;
 	private string $type;
 	private string $template;

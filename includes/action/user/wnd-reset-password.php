@@ -12,6 +12,9 @@ use WP_User;
  */
 class Wnd_Reset_Password extends Wnd_Action {
 
+	// 匿名高危动作：恢复请求字段签名校验，锁定表单字段结构，阻止注入未授权字段
+	protected bool $verify_sign = true;
+
 	private WP_User | bool $target_user;
 	private string $new_password;
 

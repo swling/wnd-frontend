@@ -45,6 +45,14 @@ abstract class Wnd_Action {
 	protected bool $validate_captcha = true;
 
 	/**
+	 * 解析请求数据时，是否校验请求字段签名（_wnd_sign）。
+	 * 默认 false，保持插件既有行为；高风险的匿名动作可按需覆写为 true。
+	 * 注意：签名仅覆盖「提交字段名集合」，用于防止前端增删字段（结构防篡改），不校验字段值。
+	 * @see Wnd_Request::verify_sign()
+	 */
+	protected bool $verify_sign = false;
+
+	/**
 	 * 时间范围
 	 * 与 $this->max_actions 结合，用于控制操作执行频次
 	 */
@@ -65,7 +73,7 @@ abstract class Wnd_Action {
 	 */
 	public function __construct(WP_REST_Request $wp_rest_request) {
 		$this->wp_rest_request = $wp_rest_request;
-		$this->request         = new Wnd_Request($wp_rest_request, false, $this->validate_captcha);
+		$this->request         = new Wnd_Request($wp_rest_request, $this->verify_sign, $this->validate_captcha);
 		$this->data            = $this->request->get_request();
 		$this->user            = wp_get_current_user();
 		$this->user_id         = $this->user->ID ?? 0;
