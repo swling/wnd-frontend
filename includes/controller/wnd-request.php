@@ -156,25 +156,69 @@ class Wnd_Request {
 
 	// 获取WordPress user数据数组
 	public function get_user_data(): array{
-		return $this->get_data_by_prefix('_user_');
-	}
+		$data = $this->get_data_by_prefix('_user_');
 
-	// 获取WordPress原生use meta数据数组
-	public function get_wp_user_meta_data(): array{
-		$data =  $this->get_data_by_prefix('_wpusermeta_');
-		
-		// 剔除这三个敏感字段
-		global $wpdb;
-		$prefix = $wpdb->prefix;
-		$keys   = [
-			$prefix . 'capabilities',
-			$prefix . 'user_level',
+		/**
+		 * 安全：剔除可由请求注入的特权/敏感字段，防止未授权提权（Privilege Escalation）。
+		 * wp_insert_user()/wp_update_user() 会把 role 经 WP_User::add_role/set_role 写入
+		 * {prefix}capabilities，直接决定用户身份，绝不允许来自前端 _user_role。
+		 * 同时拦截 ID（批量赋值改目标用户）、user_status、capabilities 等。
+		 * 合法角色应由服务端在各 Action 内显式指定，不接受请求控制。
+		 * @security-fix
+		 */
+		$blocked = [
+			'role',
+			'roles',
+			'ID',
+			'id',
+			'user_status',
+			'wp_capabilities',
+			'capabilities',
+			'caps',
+			'cap_key',
+			'allcaps',
+			'user_level',
 			'session_tokens',
+			'primary_blog',
+			'source',
 		];
-
-		foreach ($keys as $key) {
+		foreach ($blocked as $key) {
 			unset($data[$key]);
 		}
+		unset($key);
+
+		return $data;
+	}
+
+	// 获取WordPress原生user meta数据数组
+	public function get_wp_user_meta_data(): array{
+		$data =  $this->get_data_by_prefix('_wpusermeta_');
+
+		/**
+		 * 安全：按危险“模式”剔除敏感 usermeta，防止通过写入任意 meta 提权或留下持久化后门。
+		 * 原实现只匹配 {prefix}capabilities 等精确键，存在以下缺口：
+		 *   1) 多站点下权限键为 {prefix}{blog_id}_capabilities，精确匹配挡不住；
+		 *   2) 应用密码（Application Passwords）以含 application-passwords 的 usermeta 存储，可用于驻留；
+		 *   3) 黑名单脆弱，漏一个高危键即被绕过。
+		 * 因此改为子串匹配：凡键包含 capabilities / user_level / session_tokens /
+		 * application-passwords(s) 字样，一律拒绝来自请求写入；
+		 * 以覆盖核心真实键的站点前缀变体（wp_session_tokens、wp_application-passwords、
+		 * 以及多站点 wp_2_capabilities 等）。
+		 * @security-fix
+		 */
+		foreach (array_keys($data) as $key) {
+			$lk = strtolower((string) $key);
+			if (
+				str_contains($lk, 'capabilities')        // 覆盖 wp_capabilities 及多站点 wp_2_capabilities
+				|| str_contains($lk, 'user_level')        // 覆盖 wp_user_level 及多站点变体
+				|| str_contains($lk, 'session_tokens')    // 覆盖 wp_session_tokens（核心键带站点前缀）
+				|| str_contains($lk, 'application-passwords') // 覆盖 wp_application-passwords（核心键带站点前缀）
+				|| str_contains($lk, 'application_passwords')
+			) {
+				unset($data[$key]);
+			}
+		}
+		unset($key, $lk);
 
 		return $data;
 	}
